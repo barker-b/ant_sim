@@ -1,5 +1,6 @@
 import pygame
 from pygame.sprite import Sprite, Group
+from pygame import time
 from pathlib import Path
 from random import choice
 
@@ -19,12 +20,12 @@ class Hill(Sprite):
         
 
 class Ant(Sprite):
-    def __init__(self):
+    def __init__(self, color=(0, 0, 0)):
         super().__init__()
 
         # Draw the ant
         self.image = pygame.Surface((20, 20), pygame.SRCALPHA)
-        pygame.draw.circle(self.image, (0, 0, 0), (10, 10), 2)
+        pygame.draw.circle(self.image, color, (10, 10), 2)
 
         # Get the rect and starting position
         self.rect = self.image.get_rect(center=(900, 450))
@@ -87,13 +88,17 @@ pygame.init()
 
 
 hill = Hill()
-ant_1 = Ant()
+durin = Ant((255, 0, 0))
+ants = Group()
 
-clock = pygame.time.Clock()
-
+timer = time.get_ticks()
+spawn_delay = 5000
+clock = time.Clock()
 
 running = True
 while running:
+
+    current_time = time.get_ticks()
 
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
@@ -103,14 +108,32 @@ while running:
 
     screen.blit(hill.image, hill.rect)
 
-    screen.blit(ant_1.image, ant_1.rect)
+    screen.blit(durin.image, durin.rect)
 
-    if ant_1.state == "START":
-        ant_1.start()
-    if ant_1.state == "WANDER":
-        ant_1.wandering(hill)
+    ants.draw(screen)
+
+
+    if current_time - timer >= spawn_delay:
+        ants.add(Ant())
+        timer = current_time
+
+
+
+    if durin.state == "START":
+        durin.start()
+    if durin.state == "WANDER":
+        durin.wandering(hill)
+
+    for ant in ants:
+        if ant.state == "START":
+            ant.start()
+        if ant.state == "WANDER":
+            ant.wandering(hill)
+
+
 
 
     pygame.display.flip()
 
     clock.tick(30)
+
