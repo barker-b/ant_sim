@@ -1,8 +1,11 @@
 import pygame
 from pygame.sprite import Sprite, Group
 from pygame import time
+from pygame import Vector2
 from pathlib import Path
 from random import choice
+from ant import Ant
+from test import Ant2
 
 WIDTH = 1800
 HEIGHT = 900
@@ -17,10 +20,10 @@ class Hill(Sprite):
         pygame.draw.circle(self.image, (0, 0, 0), (50, 50), 50)
 
         self.rect = self.image.get_rect(center=(900, 450))
-        
 
-class Ant(Sprite):
-    def __init__(self, color=(0, 0, 0)):
+
+class Vant(Sprite):
+    def __init__(self, color=(0, 0, 255)):
         super().__init__()
 
         # Draw the ant
@@ -28,60 +31,53 @@ class Ant(Sprite):
         pygame.draw.circle(self.image, color, (10, 10), 2)
 
         # Get the rect and starting position
-        self.rect = self.image.get_rect(center=(900, 450))
+        self.rect = self.image.get_rect(center=(900, 450))  
         self.state = "START"
         self.initial_move = 300
-        self.moves = [40, 50, 70, 100,]
-        self.x = float(self.rect.x)
-        self.y = float(self.rect.y)
-        self.speed = 0.5
+        self.mag = [40, 50, 70, 100]
 
+        self.pos = Vector2(self.rect.center)
         self.move_list = [
-            self.move_right,
-            self.move_down,
-            self.move_left,
-            self.move_up
-            
+            self.up_left,
+            self.up_right,
+            self.down_left,
+            self.down_right
         ]
         self.move_choice = choice(self.move_list)
-        self.move_frames = choice(self.moves)
+        self.move_frames = choice(self.mag)
 
 
-    def wandering(self, hill):
+    def wandering(self):
         self.move_choice()
-
-        if self.rect.colliderect(hill.rect):
-            pass
 
         self.move_frames -= 1
-
-        if self.move_frames <= 0:
-            self.move_choice = choice(self.move_list)
-            self.move_frames = choice(self.moves)
-
-    def move_right(self):
-        self.x += self.speed
-        self.rect.x = int(self.x)
-
-    def move_down(self):
-        self.y += self.speed
-        self.rect.y = int(self.y)
-
-    def move_left(self):
-        self.x -= self.speed
-        self.rect.x = int(self.x)
-
-    def move_up(self):
-        self.y -= self.speed
-        self.rect.y = int(self.y)
-
-    def start(self):
-        self.move_choice()
-        self.initial_move -= 1
-
-        if self.initial_move <= 0:
-            self.state = "WANDER"
         
+        if self.move_frames <= 0:
+
+            self.move_choice = choice(self.move_list)
+            self.move_frames = choice(self.mag)
+
+
+
+    def up_right(self):
+        self.vel = Vector2(1, -1).normalize() * 0.25
+        self.pos += self.vel
+        self.rect.center = (round(self.pos.x), round(self.pos.y))
+
+    def up_left(self):
+        self.vel = Vector2(-1, -1).normalize() * 0.25
+        self.pos += self.vel
+        self.rect.center = (round(self.pos.x), round(self.pos.y))
+
+    def down_right(self):
+        self.vel = Vector2(1, 1).normalize() * 0.25
+        self.pos += self.vel
+        self.rect.center = (round(self.pos.x), round(self.pos.y))        
+
+    def down_left(self):
+        self.vel = Vector2(-1, 1).normalize() * 0.25
+        self.pos += self.vel
+        self.rect.center = (round(self.pos.x), round(self.pos.y))
 
 
 pygame.init()
@@ -90,6 +86,9 @@ pygame.init()
 hill = Hill()
 durin = Ant((255, 0, 0))
 ants = Group()
+v_ant = Vant()
+vector_ants = Group()
+test_ants = Group()
 
 timer = time.get_ticks()
 spawn_delay = 5000
@@ -112,9 +111,19 @@ while running:
 
     ants.draw(screen)
 
+    screen.blit(v_ant.image, v_ant.rect)
+    v_ant.up_right()
+
+
+    vector_ants.draw(screen)
+    test_ants.draw(screen)
+
+
 
     if current_time - timer >= spawn_delay:
         ants.add(Ant())
+        vector_ants.add(Vant())
+        test_ants.add(Ant2())
         timer = current_time
 
 
@@ -130,10 +139,16 @@ while running:
         if ant.state == "WANDER":
             ant.wandering(hill)
 
+    for vectorant in vector_ants:
+        vectorant.wandering()
+
+    for ant in test_ants:
+        ant.update()
+
 
 
 
     pygame.display.flip()
 
-    clock.tick(30)
+    clock.tick(60)
 
