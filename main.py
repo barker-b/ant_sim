@@ -4,7 +4,6 @@ from pygame import time
 from pygame import Vector2
 from pathlib import Path
 from random import choice
-from ant import Ant
 from test import Ant2
 
 WIDTH = 1800
@@ -22,62 +21,57 @@ class Hill(Sprite):
         self.rect = self.image.get_rect(center=(900, 450))
 
 
-class Vant(Sprite):
-    def __init__(self, color=(0, 0, 255)):
+class Ant(Sprite):
+    def __init__(self, color):
         super().__init__()
 
-        # Draw the ant
         self.image = pygame.Surface((20, 20), pygame.SRCALPHA)
-        pygame.draw.circle(self.image, color, (10, 10), 2)
+        pygame.draw.circle(self.image, color,(10, 10), 2)
 
-        # Get the rect and starting position
-        self.rect = self.image.get_rect(center=(900, 450))  
+        color = (255, 255, 255)
+        self.rect = self.image.get_rect(center=(900, 450))
         self.state = "START"
-        self.initial_move = 300
-        self.mag = [40, 50, 70, 100]
+        self.initial_move = 1000
+        self.moves = [70, 100, 130, 160]
+
 
         self.pos = Vector2(self.rect.center)
-        self.move_list = [
-            self.up_left,
-            self.up_right,
-            self.down_left,
-            self.down_right
+        self.vectors = [
+            (0, -1),
+            (1, -1),
+            (1, 0),
+            (1, 1),
+            (0, 1),
+            (-1, 1),
+            (-1, 0),
+            (-1, -1)
         ]
-        self.move_choice = choice(self.move_list)
-        self.move_frames = choice(self.mag)
+        self.vector_choice = Vector2(choice(self.vectors)).normalize() * 0.25
 
+        self.move_frames = choice(self.moves)
 
-    def wandering(self):
-        self.move_choice()
+    def update(self):
+        if self.state == "START":
+            self.start()
+        if self.state == "WANDER":
+            self.wander()
 
-        self.move_frames -= 1
+    def start(self):
+        self.pos += self.vector_choice
+        self.rect.center = (round(self.pos.x), round(self.pos.y))
+        self.initial_move -= 1
+
+        if self.initial_move <= 0:
+            self.state = "WANDER"
         
+
+    def wander(self):
+        self.pos += self.vector_choice
+        self.rect.center = (round(self.pos.x), round(self.pos.y))
+        self.move_frames -= 1
         if self.move_frames <= 0:
-
-            self.move_choice = choice(self.move_list)
-            self.move_frames = choice(self.mag)
-
-
-
-    def up_right(self):
-        self.vel = Vector2(1, -1).normalize() * 0.25
-        self.pos += self.vel
-        self.rect.center = (round(self.pos.x), round(self.pos.y))
-
-    def up_left(self):
-        self.vel = Vector2(-1, -1).normalize() * 0.25
-        self.pos += self.vel
-        self.rect.center = (round(self.pos.x), round(self.pos.y))
-
-    def down_right(self):
-        self.vel = Vector2(1, 1).normalize() * 0.25
-        self.pos += self.vel
-        self.rect.center = (round(self.pos.x), round(self.pos.y))        
-
-    def down_left(self):
-        self.vel = Vector2(-1, 1).normalize() * 0.25
-        self.pos += self.vel
-        self.rect.center = (round(self.pos.x), round(self.pos.y))
+            self.move_frames = choice(self.moves)
+            self.vector_choice = Vector2(choice(self.vectors)).normalize() * 0.25
 
 
 pygame.init()
@@ -86,9 +80,6 @@ pygame.init()
 hill = Hill()
 durin = Ant((255, 0, 0))
 ants = Group()
-v_ant = Vant()
-vector_ants = Group()
-test_ants = Group()
 
 timer = time.get_ticks()
 spawn_delay = 5000
@@ -111,42 +102,13 @@ while running:
 
     ants.draw(screen)
 
-    screen.blit(v_ant.image, v_ant.rect)
-    v_ant.up_right()
-
-
-    vector_ants.draw(screen)
-    test_ants.draw(screen)
-
-
-
     if current_time - timer >= spawn_delay:
-        ants.add(Ant())
-        vector_ants.add(Vant())
-        test_ants.add(Ant2())
+        ants.add(Ant((0, 0, 0)))
         timer = current_time
 
+    durin.update()
 
-
-    if durin.state == "START":
-        durin.start()
-    if durin.state == "WANDER":
-        durin.wandering(hill)
-
-    for ant in ants:
-        if ant.state == "START":
-            ant.start()
-        if ant.state == "WANDER":
-            ant.wandering(hill)
-
-    for vectorant in vector_ants:
-        vectorant.wandering()
-
-    for ant in test_ants:
-        ant.update()
-
-
-
+    ants.update()
 
     pygame.display.flip()
 
