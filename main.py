@@ -38,24 +38,23 @@ class Food(Sprite):
 
 class Ant(Sprite):
     gathering_count = 0
+    wandering_count = 0
+
     def __init__(self, color):
         super().__init__()
 
         self.image = pygame.Surface((20, 20), pygame.SRCALPHA)
         pygame.draw.circle(self.image, color,(10, 10), 2)
 
-        color = (255, 255, 255)
         self.rect = self.image.get_rect(center=(900, 450))
         self.pos = Vector2(self.rect.center)
-        self.state = "START"
         self.initial_move = 500
         self.moves = [70, 100, 130, 160]
+        self.state = "START"
         self.home_direction = self.pos - hill.pos
+        self.current_food = None
         self.home_distance = 0
         self.gather_phase = 0
-        self.gather_distance = hill.pos.distance_to(apple.pos)
-
-
 
         self.vectors = [
             (0, -1),
@@ -74,9 +73,9 @@ class Ant(Sprite):
     def update(self):
         if self.state == "START":
             self.start()
-        if self.state == "WANDER":
+        elif self.state == "WANDER":
             self.wander()
-        if self.state == "GATHER":
+        elif self.state == "GATHER":
             self.gather()
         self.rect.center = (round(self.pos.x), round(self.pos.y))
 
@@ -87,28 +86,40 @@ class Ant(Sprite):
 
         if self.initial_move <= 0:
             self.state = "WANDER"
+            Ant.wandering_count += 1
         
     def wander(self):
-        if self.rect.colliderect(apple):
-            self.home_distance = self.pos.distance_to(hill.pos)
-            self.state = "GATHER"
-            Ant.gathering_count += 1 
-        else:   
-            self.pos += self.vector_choice
-            self.move_frames -= 1
-            if self.move_frames <= 0:
-                self.move_frames = choice(self.moves)
-                self.vector_choice = Vector2(
-                    choice(self.vectors)).normalize() * 0.25
+        for food in foods.sprites():
+            if self.rect.colliderect(food):
+                self.home_distance = self.pos.distance_to(hill.pos)
+                self.current_food = food
+                self.gather_distance = hill.pos.distance_to(self.current_food.pos)
+                self.state = "GATHER"
+                Ant.gathering_count += 1
+                self.image.fill((0, 0, 0, 0))
+                pygame.draw.circle(self.image, (0, 0, 255), (10, 10), 2)
+                return
+               
+        self.pos += self.vector_choice
+        self.move_frames -= 1
+
+        if self.move_frames <= 0:
+            self.move_frames = choice(self.moves)
+            self.vector_choice = Vector2(
+                choice(self.vectors)).normalize() * 0.25
 
     def go_to_rally(self):
         pass
         
 
     def gather(self):
+        # Phase 1: send the ant to home center, go to 2
+        # Phase 2: home to food, go to 3
+        # Phase 3: food to home, return to 2
+
         home_direction = hill.pos - self.pos
-        food_direction = apple.pos - hill.pos
-        hill_direction = hill.pos - apple.pos
+        food_direction = self.current_food.pos - hill.pos
+        hill_direction = hill.pos - self.current_food.pos
 
         if self.gather_phase == 0:
             self.pos += home_direction.normalize() * .25
@@ -121,7 +132,7 @@ class Ant(Sprite):
             self.gather_distance -= .25
             if self.gather_distance <= 0:
                 self.gather_phase = 2
-                self.gather_distance = hill.pos.distance_to(apple.pos)
+                self.gather_distance = hill.pos.distance_to(self.current_food.pos)
             
 
         elif self.gather_phase == 2:
@@ -129,7 +140,7 @@ class Ant(Sprite):
             self.gather_distance -= .25
             if self.gather_distance <= 0:
                 self.gather_phase = 1
-                self.gather_distance = hill.pos.distance_to(apple.pos)
+                self.gather_distance = hill.pos.distance_to(self.current_food.pos)
 
 
 
@@ -149,8 +160,11 @@ ant_count = 0
 hill = Hill()
 apple = Food((255, 0, 0), 1350, 225, "circle")
 sandwich = Food((210, 180, 140), 450, 450, "square")
+grape = Food((111, 45, 168), 900, 550, "circle")
 durin = Ant((255, 0, 0))
 ants = Group()
+foods = Group()
+foods.add(apple, sandwich, grape)
 clock = time.Clock()
 
 timer = time.get_ticks()
@@ -164,12 +178,19 @@ while running:
 
     current_time = time.get_ticks()
     elapsed_time = (time.get_ticks() - start_time)  / 1000
+
     timer_text = font.render(f"Time: {elapsed_time:.1f}s", True, (0, 0, 0))
     ant_text = font.render(f"Ants: {ant_count}", True, (0 , 0, 0))
     gathering_text = font.render(f"Gathering ants: {Ant.gathering_count}",
                                  True,
                                  (0, 0, 0)
-                                 ) 
+                                 )
+
+    wandering_text = font.render(f"Wandering ants: {Ant.wandering_count}",
+                                 True, 
+                                 (0, 0, 0)
+                                 )
+
     screen.blit(timer_text, (20, 20))
 
     for event in pygame.event.get():
@@ -178,13 +199,8 @@ while running:
 
 
     screen.blit(hill.image, hill.rect)
-
-    screen.blit(apple.image, apple.rect)
-
     screen.blit(durin.image, durin.rect)
-
-    screen.blit(sandwich.image, sandwich.rect)
-
+    foods.draw(screen)
     ants.draw(screen)
 
     if current_time - timer >= spawn_delay:
@@ -194,6 +210,7 @@ while running:
 
     screen.blit(ant_text, (20, 40))
     screen.blit(gathering_text, (20, 60))
+    screen.blit(wandering_text, (20, 80))
 
 
     durin.update()
