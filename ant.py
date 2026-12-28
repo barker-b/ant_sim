@@ -4,42 +4,33 @@ from pygame import time
 from pygame import Vector2
 from pathlib import Path
 from random import choice
+from settings import Settings
 
 class Ant(Sprite):
     gathering_count = 0
     wandering_count = 0
 
-    def __init__(self, color, hill, foods):
+    def __init__(self, color, hill, foods, settings):
         super().__init__()
 
         self.image = pygame.Surface((20, 20), pygame.SRCALPHA)
-        pygame.draw.circle(self.image, color,(10, 10), 2)
+        pygame.draw.circle(self.image, color,(10, 10), 5)
 
+        self.settings = settings
         self.hill = hill
         self.foods = foods
-        self.rect = self.image.get_rect(center=(900, 450))
+        self.rect = self.image.get_rect(center=(self.hill.pos))
         self.pos = Vector2(self.rect.center)
-        self.initial_move = 500
-        self.moves = [70, 100, 130, 160]
         self.state = "START"
-        self.home_direction = self.pos - self.hill.pos
         self.current_food = None
-        self.home_distance = 0
         self.gather_phase = 0
+        self.start_move = settings.initial_move
 
-        self.vectors = [
-            (0, -1),
-            (1, -1),
-            (1, 0),
-            (1, 1),
-            (0, 1),
-            (-1, 1),
-            (-1, 0),
-            (-1, -1)
-        ]
-        self.vector_choice = Vector2(choice(self.vectors)).normalize() * 0.25
 
-        self.move_frames = choice(self.moves)
+        self.vector_choice = Vector2(
+            choice(self.settings.vectors)).normalize()
+
+        self.move_frames = choice(self.settings.moves)
 
     def update(self):
         if self.state == "START":
@@ -52,33 +43,32 @@ class Ant(Sprite):
 
 
     def start(self):
-        self.pos += self.vector_choice
-        self.initial_move -= 1
+        self.pos += self.vector_choice * self.settings.ant_speed
+        self.start_move -= 1
 
-        if self.initial_move <= 0:
+        if self.start_move <= 0:
             self.state = "WANDER"
-            Ant.wandering_count += 1
+            self.settings.wandering_ants += 1
         
     def wander(self):
         for food in self.foods.sprites():
             if self.rect.colliderect(food):
-                self.home_distance = self.pos.distance_to(self.hill.pos)
                 self.current_food = food
-                self.gather_distance = self.hill.pos.distance_to(self.current_food.pos)
+                self.current_food.gathering_ants += 1
                 self.state = "GATHER"
-                Ant.gathering_count += 1
-                Ant.wandering_count -= 1
+                self.settings.gathering_ants += 1
+                self.settings.wandering_ants -= 1
                 self.image.fill((0, 0, 0, 0))
-                pygame.draw.circle(self.image, (0, 0, 255), (10, 10), 2)
+                pygame.draw.circle(self.image, (0, 0, 255), (10, 10), 5)
                 return
                
-        self.pos += self.vector_choice
+        self.pos += self.vector_choice * self.settings.ant_speed
         self.move_frames -= 1
 
         if self.move_frames <= 0:
-            self.move_frames = choice(self.moves)
+            self.move_frames = choice(self.settings.moves)
             self.vector_choice = Vector2(
-                choice(self.vectors)).normalize() * 0.25
+                choice(self.settings.vectors)).normalize()
 
     def go_to_rally(self):
         pass
@@ -94,22 +84,22 @@ class Ant(Sprite):
         hill_direction = self.hill.pos - self.current_food.pos
 
         if self.gather_phase == 0:
-            self.pos += home_direction.normalize() * .25
-            self.home_distance -= .25
-            if self.home_distance <= 0:
+            self.pos += home_direction.normalize() * self.settings.ant_speed
+            if self.pos.distance_to(self.hill.pos) <= self.settings.ant_speed:
+                self.pos = self.hill.pos.copy()
                 self.gather_phase = 1
             
         elif self.gather_phase == 1:
-            self.pos += food_direction.normalize() * .25
-            self.gather_distance -= .25
-            if self.gather_distance <= 0:
+            if self.pos.distance_to(self.current_food.pos) <= self.settings.ant_speed:
+                self.pos = self.current_food.pos.copy()
                 self.gather_phase = 2
-                self.gather_distance = self.hill.pos.distance_to(self.current_food.pos)
+            else:
+                self.pos += food_direction.normalize() * self.settings.ant_speed
             
 
         elif self.gather_phase == 2:
-            self.pos += hill_direction.normalize() * .25
-            self.gather_distance -= .25
-            if self.gather_distance <= 0:
+            if self.pos.distance_to(self.hill.pos) <= self.settings.ant_speed:
+                self.pos = self.hill.pos.copy()
                 self.gather_phase = 1
-                self.gather_distance = self.hill.pos.distance_to(self.current_food.pos)
+            else:
+                self.pos += hill_direction.normalize() * self.settings.ant_speed
