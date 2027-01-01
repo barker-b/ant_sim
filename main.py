@@ -40,12 +40,12 @@ font = pygame.font.SysFont(None, 36)
 start_time = time.get_ticks()
 ant_count = 0
 
-hill = Hill()
+hill = Hill(settings)
 
-apple = Food((255, 0, 0), 2500, -300, "Apple")
-sandwich = Food((210, 180, 140), 100, 450, "Sandwich")
-grape = Food((111, 45, 168), 1350, 675, "Grape")
-pizza = Food((255, 140, 0),450, -200, "Pizza" )
+apple = Food((255, 0, 0), 2500, -300, "Apple", hill, settings)
+sandwich = Food((210, 180, 140), 100, 450, "Sandwich", hill, settings)
+grape = Food((111, 45, 168), 1350, 675, "Grape", hill, settings)
+pizza = Food((255, 140, 0),450, -200, "Pizza", hill, settings)
 
 ants = Group()
 foods = Group(apple, sandwich, grape, pizza)
@@ -105,17 +105,17 @@ while running:
     draw_zoomed(screen, hill.image, hill.rect)
     draw_zoomed(screen, durin.image, durin.rect)
 
-    for ant in ants:
-        draw_zoomed(screen, ant.image, ant.rect)
 
     for food in foods:
         draw_zoomed(screen, food.image, food.rect)
         count_text = font.render(
-            f"{food.gathering_ants}", True, (0, 0, 0)
+            f"{food.resources}", True, (0, 0, 0)
         )
         text_rect = count_text.get_rect(center=food.rect.center)
         draw_zoomed(screen, count_text, text_rect)
 
+    for ant in ants:
+        draw_zoomed(screen, ant.image, ant.rect)
 
     timer_text = font.render(f"Time: {settings.elapsed_time:.1f}s", True, (0, 0, 0))
     ant_text = font.render(f"Ants: {settings.total_ants}", True, (0, 0, 0))
@@ -125,6 +125,7 @@ while running:
     wandering_text = font.render(
         f"Wandering ants: {settings.wandering_ants}", True, (0, 0, 0)
     )
+    resource_text = font.render(f"Recources: {hill.resources}", True, (0, 0, 0))
 
     for food, counter in counters:
         counter.draw(screen, food.gathering_ants)
@@ -134,6 +135,7 @@ while running:
     screen.blit(ant_text, (20, 40))
     screen.blit(gathering_text, (20, 60))
     screen.blit(wandering_text, (20, 80))
+    screen.blit(resource_text, (850, 20))
 
     pygame.display.flip()
 

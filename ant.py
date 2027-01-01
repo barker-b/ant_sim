@@ -70,36 +70,39 @@ class Ant(Sprite):
             self.vector_choice = Vector2(
                 choice(self.settings.vectors)).normalize()
 
-    def go_to_rally(self):
-        pass
-        
 
     def gather(self):
-        # Phase 1: send the ant to home center, go to 2
-        # Phase 2: home to food, go to 3
-        # Phase 3: food to home, return to 2
-
         home_direction = self.hill.pos - self.pos
-        food_direction = self.current_food.pos - self.hill.pos
+        food_direction = self.current_food.gather_point - self.hill.pos
         hill_direction = self.hill.pos - self.current_food.pos
+        rally_direction = self.current_food.gather_point - self.pos
 
-        if self.gather_phase == 0:
-            self.pos += home_direction.normalize() * self.settings.ant_speed
-            if self.pos.distance_to(self.hill.pos) <= self.settings.ant_speed:
-                self.pos = self.hill.pos.copy()
-                self.gather_phase = 1
-            
-        elif self.gather_phase == 1:
-            if self.pos.distance_to(self.current_food.pos) <= self.settings.ant_speed:
-                self.pos = self.current_food.pos.copy()
-                self.gather_phase = 2
-            else:
-                self.pos += food_direction.normalize() * self.settings.ant_speed
-            
+        if self.current_food.resources > 0:
 
-        elif self.gather_phase == 2:
-            if self.pos.distance_to(self.hill.pos) <= self.settings.ant_speed:
-                self.pos = self.hill.pos.copy()
-                self.gather_phase = 1
-            else:
-                self.pos += hill_direction.normalize() * self.settings.ant_speed
+            # Send ant to rally point
+            if self.gather_phase == 0:
+                self.pos += rally_direction.normalize() * self.settings.ant_speed
+                if self.pos.distance_to(self.current_food.gather_point) <= self.settings.ant_speed:
+                    self.pos = self.current_food.gather_point.copy()
+                    self.gather_phase = 1
+                    self.current_food.resources -= 1
+
+            # Send ant to home
+            elif self.gather_phase == 1:
+                if self.pos.distance_to(self.hill.pos) <= self.settings.ant_speed:
+                    self.pos = self.hill.pos.copy()
+                    self.gather_phase = 2
+                    self.hill.resources += 1
+                else:
+                    self.pos += hill_direction.normalize() * self.settings.ant_speed
+
+            # Send ant to food
+            elif self.gather_phase == 2:
+                if self.pos.distance_to(self.current_food.gather_point) <= self.settings.ant_speed:
+                    self.pos = self.current_food.gather_point.copy()
+                    self.gather_phase = 1
+                    self.current_food.resources -= 1
+                else:
+                    self.pos += food_direction.normalize() * self.settings.ant_speed
+        else:
+            self.state = "WANDER"    

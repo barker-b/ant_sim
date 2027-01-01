@@ -26,3 +26,9 @@ class Settings:
         self.current_time = 0
         self.elapsed_time = 0
         self.spawn_timer = 0
+
+        # Food
+        self.resources = 100
+
+        # Hill
+        self.hill_resources = 0

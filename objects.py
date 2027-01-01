@@ -6,19 +6,22 @@ from pathlib import Path
 from random import choice
 
 class Hill(Sprite):
-    def __init__(self):
+    def __init__(self, settings):
         super().__init__()
 
+        self.settings = settings
         self.image = pygame.Surface((100, 100), pygame.SRCALPHA)
         pygame.draw.circle(self.image, (0, 0, 0), (50, 50), 50)
 
         self.rect = self.image.get_rect(center=(900, 450))
         self.pos = Vector2(self.rect.center)
+        self.resources = settings.hill_resources
 
 class Food(Sprite):
-    def __init__(self, color, x, y, shape):
+    def __init__(self, color, x, y, shape, hill, settings):
         super().__init__()
 
+        self.settings = settings
         self.shape = shape
 
         if shape == "Apple":
@@ -41,7 +44,10 @@ class Food(Sprite):
 
         self.rect = self.image.get_rect(center=(x, y))
         self.pos = Vector2(self.rect.center)
+        direction = (hill.pos - self.pos).normalize()
+        self.gather_point = self.pos + direction * 25
         self.gathering_ants = 0
+        self.resources = settings.resources 
 
 class Counter:
     def __init__(self, label, x, y):
